@@ -1,4 +1,4 @@
-import { PrismaClient } from './generated/prisma/index.js';
+import { PrismaClient } from '@prisma/client';
 
 /** Singleton Prisma client (avoids exhausting connections during dev reloads). */
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

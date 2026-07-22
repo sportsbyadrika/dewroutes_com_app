@@ -4,7 +4,7 @@
  */
 import bcrypt from 'bcryptjs';
 import { customAlphabet } from 'nanoid';
-import { PrismaClient } from '../src/generated/prisma/index.js';
+import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const nano = customAlphabet('346789abcdefghijkmnpqrtwxyz', 16);
