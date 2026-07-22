@@ -66,5 +66,41 @@
   "shell": {
     "welcome": "Welcome to DewRoute",
     "welcomeSub": "Your route-based distribution console."
+  },
+  "institutions": {
+    "title": "Institutions",
+    "new": "New institution",
+    "plan": "Plan",
+    "validTo": "Valid to",
+    "saasStatus": "SaaS status",
+    "admins": "Administrators",
+    "addAdmin": "Add admin",
+    "resetPassword": "Reset password",
+    "unlock": "Unlock",
+    "tempPasswordMsg": "Temporary password (share securely): ",
+    "adminName": "Admin name",
+    "adminMobile": "Admin mobile",
+    "graceDays": "Grace days",
+    "active": "Active",
+    "grace": "In grace",
+    "expired": "Expired"
+  },
+  "leads": {
+    "title": "Leads",
+    "business": "Business",
+    "industry": "Industry",
+    "enquiryType": "Enquiry",
+    "quotedRate": "Quoted rate",
+    "notes": "Notes",
+    "convert": "Convert to institution",
+    "converted": "Converted",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "demo": "Demo",
+      "quoted": "Quoted",
+      "won": "Won",
+      "lost": "Lost"
+    }
   }
 }

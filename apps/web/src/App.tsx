@@ -7,6 +7,9 @@ import { LoginPage } from './pages/LoginPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { DashboardPage } from './pages/DashboardPage';
+import { InstitutionsPage } from './pages/admin/InstitutionsPage';
+import { LeadsPage } from './pages/admin/LeadsPage';
+import { NavLinks } from './components/NavLinks';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -39,6 +42,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <AppLayout
       userInitials={initials}
+      nav={<NavLinks />}
       onProfile={() => navigate('/profile')}
       onChangePassword={() => navigate('/profile')}
       onSignOut={async () => {
@@ -74,6 +78,26 @@ function Router() {
           <Protected>
             <Shell>
               <ProfilePage />
+            </Shell>
+          </Protected>
+        }
+      />
+      <Route
+        path="/institutions"
+        element={
+          <Protected>
+            <Shell>
+              <InstitutionsPage />
+            </Shell>
+          </Protected>
+        }
+      />
+      <Route
+        path="/leads"
+        element={
+          <Protected>
+            <Shell>
+              <LeadsPage />
             </Shell>
           </Protected>
         }

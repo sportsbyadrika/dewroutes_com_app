@@ -4,7 +4,7 @@ Phase 1 (web + public site). Each batch ends green (lint, typecheck, test, build
 
 - [x] **Batch 0 — Foundation & scaffolding** — monorepo, TS/ESLint/Prettier, Prisma+Postgres, Express `/health`, React shell with design system + i18n (en/ml) + Malayalam font, docker-compose, CI, docs, seed skeleton.
 - [x] **Batch 1 — Auth & security core**
-- [ ] **Batch 2 — Multi-tenancy, Super Admin & Leads**
+- [x] **Batch 2 — Multi-tenancy, Super Admin & Leads**
 - [ ] **Batch 3 — Public marketing site + enquiry**
 - [ ] **Batch 4 — Institution setup (catalog & config)**
 - [ ] **Batch 5 — Customers, standing orders & change requests**

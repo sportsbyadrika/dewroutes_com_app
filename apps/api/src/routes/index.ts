@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authRouter } from './auth.js';
 import { profileRouter } from './profile.js';
+import { institutionsRouter } from './institutions.js';
+import { leadsRouter, publicLeadsRouter } from './leads.js';
 
 /**
  * Aggregate router mounted at /api. Routes are added per build batch:
@@ -15,5 +17,11 @@ apiRouter.get('/', (_req, res) => {
   res.json({ name: 'DewRoute API', version: '0.1.0' });
 });
 
+// Public (unauthenticated)
+apiRouter.use('/public/leads', publicLeadsRouter);
+
+// Authenticated
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/profile', profileRouter);
+apiRouter.use('/institutions', institutionsRouter);
+apiRouter.use('/leads', leadsRouter);
