@@ -1,21 +1,96 @@
-import { Box, Card, CardContent, Typography } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Box, CircularProgress } from '@mui/material';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AppLayout } from './components/AppLayout';
+import { LoginPage } from './pages/LoginPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { DashboardPage } from './pages/DashboardPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+});
+
+function Loader() {
+  return (
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+      <CircularProgress />
+    </Box>
+  );
+}
+
+function Protected({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <Loader />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const initials = (user?.name ?? 'DR')
+    .split(' ')
+    .map((s) => s[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  return (
+    <AppLayout
+      userInitials={initials}
+      onProfile={() => navigate('/profile')}
+      onChangePassword={() => navigate('/profile')}
+      onSignOut={async () => {
+        await logout();
+        navigate('/login');
+      }}
+    >
+      {children}
+    </AppLayout>
+  );
+}
+
+function Router() {
+  const { user, loading } = useAuth();
+  if (loading) return <Loader />;
+  return (
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route
+        path="/"
+        element={
+          <Protected>
+            <Shell>
+              <DashboardPage />
+            </Shell>
+          </Protected>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <Protected>
+            <Shell>
+              <ProfilePage />
+            </Shell>
+          </Protected>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
 
 export function App() {
-  const { t } = useTranslation();
   return (
-    <AppLayout userInitials="DR">
-      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '60vh' }}>
-        <Card sx={{ maxWidth: 560, width: '100%', boxShadow: '0 10px 30px -12px rgba(13,27,42,.22)' }}>
-          <CardContent sx={{ p: 4, textAlign: 'center' }}>
-            <Typography variant="h4" gutterBottom>
-              {t('shell.welcome')}
-            </Typography>
-            <Typography color="text.secondary">{t('shell.welcomeSub')}</Typography>
-          </CardContent>
-        </Card>
-      </Box>
-    </AppLayout>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Router />
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

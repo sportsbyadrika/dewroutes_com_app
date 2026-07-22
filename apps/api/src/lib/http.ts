@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { ZodError, type ZodSchema } from 'zod';
+import { ZodError, type ZodTypeAny, type output } from 'zod';
 import { BadRequest } from './errors.js';
 
 /** Wrap an async route handler so thrown errors reach the error middleware. */
@@ -12,7 +12,7 @@ export function asyncHandler<T extends Request>(
 }
 
 /** Parse & validate a payload with a zod schema, throwing a 400 on failure. */
-export function validate<T>(schema: ZodSchema<T>, data: unknown): T {
+export function validate<S extends ZodTypeAny>(schema: S, data: unknown): output<S> {
   try {
     return schema.parse(data);
   } catch (err) {

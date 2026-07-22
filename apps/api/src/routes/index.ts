@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { authRouter } from './auth.js';
+import { profileRouter } from './profile.js';
 
 /**
  * Aggregate router mounted at /api. Routes are added per build batch:
@@ -12,3 +14,6 @@ export const apiRouter = Router();
 apiRouter.get('/', (_req, res) => {
   res.json({ name: 'DewRoute API', version: '0.1.0' });
 });
+
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/profile', profileRouter);
