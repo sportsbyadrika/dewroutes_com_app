@@ -1,0 +1,39 @@
+{
+  "name": "dewroute",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DewRoute — multi-tenant, domain-agnostic SaaS for route-based distribution",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web,site -c green,cyan,magenta \"npm run dev -w @dewroute/api\" \"npm run dev -w @dewroute/web\" \"npm run dev -w @dewroute/site\"",
+    "dev:api": "npm run dev -w @dewroute/api",
+    "dev:web": "npm run dev -w @dewroute/web",
+    "dev:site": "npm run dev -w @dewroute/site",
+    "build": "npm run build -w @dewroute/shared && npm run build -w @dewroute/api && npm run build -w @dewroute/web && npm run build -w @dewroute/site",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "prisma:generate": "npm run prisma:generate -w @dewroute/api",
+    "prisma:migrate": "npm run prisma:migrate -w @dewroute/api",
+    "seed": "npm run seed -w @dewroute/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "globals": "^15.15.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.65.0"
+  }
+}

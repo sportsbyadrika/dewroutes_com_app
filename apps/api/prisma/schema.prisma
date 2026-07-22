@@ -1,0 +1,682 @@
+// DewRoute — full domain model. Multi-tenant: every business table carries
+// institutionId. Records are exposed by opaque hashId, never numeric/UUID PK in URLs.
+// All money is Decimal(14,2). Soft-delete via isActive/deletedAt.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/* =============================== Platform ================================ */
+
+model Institution {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  name          String
+  logoUrl       String?
+  contactMobile String?
+  contactEmail  String?
+  address       String?
+  gstNumber     String?
+  invoicePrefix String   @default("INV")
+  plan          String   @default("growth")
+  validFrom     DateTime @default(now())
+  validTo       DateTime?
+  graceDays     Int      @default(7)
+  status        String   @default("active") // active | suspended | expired
+  // per-institution provider config (json blobs; secrets resolved from env by key)
+  paymentConfig Json?
+  messagingConfig Json?
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users               User[]
+  customerTypes       CustomerType[]
+  categories          Category[]
+  units               Unit[]
+  products            Product[]
+  productPrices       ProductPrice[]
+  vehicles            Vehicle[]
+  deliveryPartners    DeliveryPartner[]
+  routes              Route[]
+  customers           Customer[]
+  standingOrders      CustomerRouteProduct[]
+  modifications       DeliveryModification[]
+  routeReports        RouteReport[]
+  invoices            Invoice[]
+  ledgerEntries       CustomerLedger[]
+  payments            Payment[]
+  invoiceCounters     InvoiceCounter[]
+  messageLogs         MessageLog[]
+  auditLogs           AuditLog[]
+  jobRuns             JobRun[]
+  convertedFromLeadId String?
+
+  @@index([status])
+}
+
+model User {
+  id               String   @id @default(uuid())
+  hashId           String   @unique
+  institutionId    String?  // null for super_admin
+  institution      Institution? @relation(fields: [institutionId], references: [id])
+  name             String
+  mobile           String   // login identifier
+  email            String?
+  passwordHash     String
+  role             String   // super_admin | institution_admin | staff | delivery_partner
+  avatarUrl        String?
+  preferredLanguage String  @default("en")
+  failedAttempts   Int      @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  isActive         Boolean  @default(true)
+  deletedAt        DateTime?
+  createdById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  deliveryPartner  DeliveryPartner?
+  refreshTokens    RefreshToken[]
+  passwordResets   PasswordReset[]
+  otpCodes         OtpCode[]
+
+  // mobile is unique per tenant (a super_admin uses institutionId null)
+  @@unique([institutionId, mobile])
+  @@index([mobile])
+  @@index([role])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otpHash   String
+  purpose   String   // login | reset
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, purpose])
+}
+
+/* ================================ Leads ================================= */
+
+model Lead {
+  id                    String   @id @default(uuid())
+  hashId                String   @unique
+  name                  String
+  businessName          String
+  mobile                String
+  email                 String?
+  industry              String
+  city                  String?
+  size                  String?
+  enquiryType           String   @default("both") // demo | pricing | both
+  message               String?
+  preferredContactTime  String?
+  source                String   @default("website")
+  status                String   @default("new") // new|contacted|demo|quoted|won|lost
+  quotedRate            Decimal? @db.Decimal(14, 2)
+  assignedToId          String?
+  notes                 String?
+  convertedInstitutionId String?
+  isActive              Boolean  @default(true)
+  deletedAt             DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([status])
+}
+
+/* ============================ Setup / Catalog =========================== */
+
+model CustomerType {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  name          String
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customers     Customer[]
+  productPrices ProductPrice[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+}
+
+model Category {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  name          String
+  nameMl        String?  // optional localized name for customer-facing docs
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products      Product[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+}
+
+model Unit {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  name          String   // pack, litre, kg, piece, dozen ...
+  symbol        String
+  precision     Int      @default(0)
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products      Product[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  hashId          String   @unique
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id])
+  name            String
+  nameMl          String?
+  sku             String?
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id])
+  unitId          String
+  unit            Unit     @relation(fields: [unitId], references: [id])
+  packSize        Decimal  @default(1) @db.Decimal(14, 3)
+  taxRate         Decimal  @default(0) @db.Decimal(5, 2) // percentage
+  hsnCode         String?
+  isReturnablePackaging Boolean @default(false)
+  isActive        Boolean  @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  prices          ProductPrice[]
+  standingOrders  CustomerRouteProduct[]
+  modifications   DeliveryModification[]
+  reportLines     RouteReportLine[]
+
+  @@unique([institutionId, sku])
+  @@index([institutionId])
+  @@index([categoryId])
+}
+
+model ProductPrice {
+  id             String   @id @default(uuid())
+  hashId         String   @unique
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id])
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id])
+  customerTypeId String?  // null = base or customer-specific
+  customerType   CustomerType? @relation(fields: [customerTypeId], references: [id])
+  customerId     String?  // null unless customer-specific override
+  customer       Customer? @relation(fields: [customerId], references: [id])
+  unitPrice      Decimal  @db.Decimal(14, 2)
+  effectiveFrom  DateTime @default(now())
+  effectiveTo    DateTime?
+  isActive       Boolean  @default(true)
+  deletedAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([institutionId])
+  @@index([productId, effectiveFrom])
+}
+
+/* ============================ Fleet / Routes ============================ */
+
+model Vehicle {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  regNumber     String
+  capacity      String?
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  routes        Route[]
+  routeReports  RouteReport[]
+
+  @@unique([institutionId, regNumber])
+  @@index([institutionId])
+}
+
+model DeliveryPartner {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  userId        String?  @unique
+  user          User?    @relation(fields: [userId], references: [id])
+  name          String
+  mobile        String
+  defaultVehicleId String?
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  routes        Route[]
+  routeReports  RouteReport[]
+
+  @@index([institutionId])
+}
+
+model Route {
+  id                 String   @id @default(uuid())
+  hashId             String   @unique
+  institutionId      String
+  institution        Institution @relation(fields: [institutionId], references: [id])
+  name               String
+  shift              String   // morning | noon | evening
+  defaultDeliveryPartnerId String?
+  defaultDeliveryPartner   DeliveryPartner? @relation(fields: [defaultDeliveryPartnerId], references: [id])
+  defaultVehicleId   String?
+  defaultVehicle     Vehicle? @relation(fields: [defaultVehicleId], references: [id])
+  sortOrder          Int      @default(0)
+  isActive           Boolean  @default(true)
+  deletedAt          DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  standingOrders     CustomerRouteProduct[]
+  modifications      DeliveryModification[]
+  routeReports       RouteReport[]
+
+  @@unique([institutionId, name, shift])
+  @@index([institutionId])
+}
+
+/* =============================== Customers ============================== */
+
+model Customer {
+  id                String   @id @default(uuid())
+  hashId            String   @unique
+  institutionId     String
+  institution       Institution @relation(fields: [institutionId], references: [id])
+  code              String
+  name              String
+  mobile            String?
+  lat               Float?
+  lng               Float?
+  address           String?
+  customerTypeId    String?
+  customerType      CustomerType? @relation(fields: [customerTypeId], references: [id])
+  preferredLanguage String   @default("en")
+  openingBalance    Decimal  @default(0) @db.Decimal(14, 2)
+  creditLimit       Decimal? @db.Decimal(14, 2)
+  pauseFrom         DateTime?
+  pauseTo           DateTime?
+  isActive          Boolean  @default(true)
+  deletedAt         DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  standingOrders    CustomerRouteProduct[]
+  modifications     DeliveryModification[]
+  productPrices     ProductPrice[]
+  reportLines       RouteReportLine[]
+  invoices          Invoice[]
+  ledgerEntries     CustomerLedger[]
+  payments          Payment[]
+
+  @@unique([institutionId, code])
+  @@index([institutionId])
+}
+
+// Standing order: customer's normal requirement per route+product.
+model CustomerRouteProduct {
+  id              String   @id @default(uuid())
+  hashId          String   @unique
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id])
+  customerId      String
+  customer        Customer @relation(fields: [customerId], references: [id])
+  routeId         String
+  route           Route    @relation(fields: [routeId], references: [id])
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id])
+  defaultQuantity Decimal  @db.Decimal(14, 3)
+  isActive        Boolean  @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([customerId, routeId, productId])
+  @@index([institutionId])
+  @@index([routeId])
+}
+
+// Change request: dated override of a standing order (temporary or permanent).
+model DeliveryModification {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id])
+  routeId       String
+  route         Route    @relation(fields: [routeId], references: [id])
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  dateFrom      DateTime
+  dateTo        DateTime // inclusive; equal to dateFrom for a single day
+  type          String   // temporary | permanent
+  newQuantity   Decimal? @db.Decimal(14, 3) // absolute
+  deltaQuantity Decimal? @db.Decimal(14, 3) // relative
+  reason        String?
+  requestedById String?
+  status        String   @default("approved")
+  isActive      Boolean  @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([institutionId])
+  @@index([customerId, productId, routeId])
+  @@index([dateFrom, dateTo])
+}
+
+/* ========================= Route reports / delivery ===================== */
+
+model RouteReport {
+  id                String   @id @default(uuid())
+  hashId            String   @unique
+  institutionId     String
+  institution       Institution @relation(fields: [institutionId], references: [id])
+  routeId           String
+  route             Route    @relation(fields: [routeId], references: [id])
+  date              DateTime @db.Date
+  shift             String
+  deliveryPartnerId String?
+  deliveryPartner   DeliveryPartner? @relation(fields: [deliveryPartnerId], references: [id])
+  vehicleId         String?
+  vehicle           Vehicle? @relation(fields: [vehicleId], references: [id])
+  status            String   @default("generated") // generated|prepared|in_progress|closed
+  cashCollected     Decimal  @default(0) @db.Decimal(14, 2)
+  notes             String?
+  generatedAt       DateTime @default(now())
+  closedAt          DateTime?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  lines             RouteReportLine[]
+  reconciliations   RouteReconciliation[]
+
+  @@unique([routeId, date, shift])
+  @@index([institutionId, date])
+}
+
+model RouteReportLine {
+  id                 String   @id @default(uuid())
+  hashId             String   @unique
+  institutionId      String
+  routeReportId      String
+  routeReport        RouteReport @relation(fields: [routeReportId], references: [id], onDelete: Cascade)
+  customerId         String
+  customer           Customer @relation(fields: [customerId], references: [id])
+  productId          String
+  product            Product  @relation(fields: [productId], references: [id])
+  plannedQuantity    Decimal  @db.Decimal(14, 3)
+  unitPriceSnapshot  Decimal  @db.Decimal(14, 2)
+  taxRateSnapshot    Decimal  @default(0) @db.Decimal(5, 2)
+  sequence           Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  delivery           DeliveryRecord?
+
+  @@index([institutionId])
+  @@index([routeReportId])
+  @@index([customerId])
+}
+
+model DeliveryRecord {
+  id                String   @id @default(uuid())
+  hashId            String   @unique
+  institutionId     String
+  routeReportLineId String   @unique
+  routeReportLine   RouteReportLine @relation(fields: [routeReportLineId], references: [id], onDelete: Cascade)
+  deliveredQuantity Decimal  @default(0) @db.Decimal(14, 3)
+  status            String   // delivered | partial | not_delivered
+  reasonCode        String?
+  lat               Float?
+  lng               Float?
+  deliveredAt       DateTime?
+  capturedById      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([institutionId])
+}
+
+model RouteReconciliation {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  routeReportId String
+  routeReport   RouteReport @relation(fields: [routeReportId], references: [id], onDelete: Cascade)
+  productId     String
+  loadedQty     Decimal  @default(0) @db.Decimal(14, 3)
+  deliveredQty  Decimal  @default(0) @db.Decimal(14, 3)
+  returnedQty   Decimal  @default(0) @db.Decimal(14, 3)
+  variance      Decimal  @default(0) @db.Decimal(14, 3)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([routeReportId, productId])
+  @@index([institutionId])
+}
+
+/* ============================ Billing / Ledger ========================== */
+
+model InvoiceCounter {
+  id            String   @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  fiscalYear    String   // e.g. 2026-27
+  lastNumber    Int      @default(0)
+
+  @@unique([institutionId, fiscalYear])
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id])
+  periodMonth   Int
+  periodYear    Int
+  invoiceNumber String
+  subtotal      Decimal  @default(0) @db.Decimal(14, 2)
+  taxTotal      Decimal  @default(0) @db.Decimal(14, 2)
+  total         Decimal  @default(0) @db.Decimal(14, 2)
+  amountPaid    Decimal  @default(0) @db.Decimal(14, 2)
+  status        String   @default("draft") // draft|sent|paid|partly_paid|overdue
+  paymentLinkUrl String?
+  paymentProviderRef String?
+  issuedAt      DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  lines         InvoiceLine[]
+  payments      Payment[]
+
+  @@unique([institutionId, invoiceNumber])
+  @@unique([institutionId, customerId, periodYear, periodMonth])
+  @@index([institutionId, status])
+}
+
+model InvoiceLine {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId   String
+  description String
+  quantity    Decimal  @db.Decimal(14, 3)
+  unitPrice   Decimal  @db.Decimal(14, 2)
+  taxRate     Decimal  @default(0) @db.Decimal(5, 2)
+  amount      Decimal  @db.Decimal(14, 2)
+  taxAmount   Decimal  @default(0) @db.Decimal(14, 2)
+
+  @@index([invoiceId])
+}
+
+model CustomerLedger {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id])
+  entryType     String   // opening_balance|invoice|payment|adjustment|credit_note
+  refId         String?  // invoice/payment hash
+  debit         Decimal  @default(0) @db.Decimal(14, 2)
+  credit        Decimal  @default(0) @db.Decimal(14, 2)
+  balance       Decimal  @default(0) @db.Decimal(14, 2) // running balance after entry
+  note          String?
+  entryDate     DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([institutionId])
+  @@index([customerId, entryDate])
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  hashId        String   @unique
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id])
+  invoiceId     String?
+  invoice       Invoice? @relation(fields: [invoiceId], references: [id])
+  amount        Decimal  @db.Decimal(14, 2)
+  method        String   // online | cash | other
+  gatewayRef    String?
+  status        String   @default("success")
+  paidAt        DateTime @default(now())
+  recordedById  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([institutionId])
+  @@index([customerId])
+  @@unique([gatewayRef])
+}
+
+/* ============================== Ops / Audit ============================= */
+
+model MessageLog {
+  id                String   @id @default(uuid())
+  hashId            String   @unique
+  institutionId     String?
+  institution       Institution? @relation(fields: [institutionId], references: [id])
+  provider          String
+  template          String?
+  channel           String   @default("whatsapp")
+  recipient         String
+  payload           Json?
+  status            String   @default("queued")
+  providerMessageId String?
+  error             String?
+  attempts          Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([institutionId])
+  @@index([status])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  institutionId String?
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  actorId       String?
+  action        String
+  entity        String
+  entityId      String?
+  before        Json?
+  after         Json?
+  ip            String?
+  createdAt     DateTime @default(now())
+
+  @@index([institutionId])
+  @@index([entity, entityId])
+}
+
+// Idempotent job-run ledger: per (job, key) with per-item statuses.
+model JobRun {
+  id            String   @id @default(uuid())
+  institutionId String?
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  jobName       String
+  runKey        String   // e.g. route-report:2026-07-22:morning
+  status        String   @default("running") // running|completed|failed
+  totalItems    Int      @default(0)
+  doneItems     Int      @default(0)
+  failedItems   Int      @default(0)
+  detail        Json?
+  startedAt     DateTime @default(now())
+  finishedAt    DateTime?
+
+  @@unique([jobName, runKey])
+  @@index([institutionId])
+}

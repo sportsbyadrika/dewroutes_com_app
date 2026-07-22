@@ -1,0 +1,21 @@
+{
+  "nav": {
+    "features": "Features",
+    "how": "How it works",
+    "industries": "Industries",
+    "pricing": "Pricing",
+    "signIn": "Sign in",
+    "requestDemo": "Request a demo"
+  },
+  "hero": {
+    "eyebrow": "Route-based distribution SaaS",
+    "title1": "Run your delivery routes",
+    "title2": "on autopilot.",
+    "lead": "DewRoute plans your daily routes, powers your delivery partners, auto-bills customers on WhatsApp with instant payment links, and reconciles every rupee — for dairy, grocery, agri and more.",
+    "ctaPrimary": "Request a demo",
+    "ctaSecondary": "Get pricing"
+  },
+  "common": {
+    "loading": "Loading…"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+*.local
+.DS_Store
+*.log
+npm-debug.log*
+.vite/
+.turbo/
+apps/api/prisma/*.db
+apps/api/src/generated/
+*.tsbuildinfo
+.cache/
