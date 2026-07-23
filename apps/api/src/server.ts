@@ -4,8 +4,11 @@ import { logger } from './logger.js';
 
 const app = createApp();
 
-const server = app.listen(config.API_PORT, () => {
-  logger.info(`DewRoute API listening on http://localhost:${config.API_PORT}`);
+// On cPanel/Passenger the port is injected via PORT; fall back to API_PORT locally.
+const port = process.env.PORT ? Number(process.env.PORT) : config.API_PORT;
+
+const server = app.listen(port, () => {
+  logger.info(`DewRoute API listening on port ${port}`);
 });
 
 const shutdown = (signal: string) => {
