@@ -1,0 +1,106 @@
+{
+  "app": {
+    "name": "DewRoute",
+    "tagline": "Route-based distribution, delivered."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "institutions": "Institutions",
+    "leads": "Leads",
+    "catalog": "Catalog",
+    "customers": "Customers",
+    "routes": "Routes",
+    "deliveries": "Deliveries",
+    "billing": "Billing",
+    "reports": "Reports",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "user": {
+    "updateProfile": "Update profile",
+    "changePassword": "Change password",
+    "profile": "Profile",
+    "language": "Language"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deactivate": "Deactivate",
+    "search": "Search",
+    "loading": "Loading…",
+    "noData": "No data yet",
+    "actions": "Actions",
+    "status": "Status",
+    "name": "Name",
+    "mobile": "Mobile",
+    "email": "Email",
+    "download": "Download",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "next": "Next",
+    "confirm": "Confirm"
+  },
+  "auth": {
+    "signInTitle": "Sign in to DewRoute",
+    "mobile": "Mobile number",
+    "password": "Password",
+    "signIn": "Sign in",
+    "forgotPassword": "Forgot password?",
+    "invalidCredentials": "Invalid mobile or password",
+    "accountLocked": "Account locked. Try again later or contact your administrator.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordChanged": "Password changed successfully",
+    "resetTitle": "Reset your password",
+    "resetSent": "If the account exists, a reset link has been sent.",
+    "otp": "One-time password"
+  },
+  "language": {
+    "en": "English",
+    "ml": "Malayalam"
+  },
+  "shell": {
+    "welcome": "Welcome to DewRoute",
+    "welcomeSub": "Your route-based distribution console."
+  },
+  "institutions": {
+    "title": "Institutions",
+    "new": "New institution",
+    "plan": "Plan",
+    "validTo": "Valid to",
+    "saasStatus": "SaaS status",
+    "admins": "Administrators",
+    "addAdmin": "Add admin",
+    "resetPassword": "Reset password",
+    "unlock": "Unlock",
+    "tempPasswordMsg": "Temporary password (share securely): ",
+    "adminName": "Admin name",
+    "adminMobile": "Admin mobile",
+    "graceDays": "Grace days",
+    "active": "Active",
+    "grace": "In grace",
+    "expired": "Expired"
+  },
+  "leads": {
+    "title": "Leads",
+    "business": "Business",
+    "industry": "Industry",
+    "enquiryType": "Enquiry",
+    "quotedRate": "Quoted rate",
+    "notes": "Notes",
+    "convert": "Convert to institution",
+    "converted": "Converted",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "demo": "Demo",
+      "quoted": "Quoted",
+      "won": "Won",
+      "lost": "Lost"
+    }
+  }
+}
